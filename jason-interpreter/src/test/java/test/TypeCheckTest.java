@@ -407,6 +407,17 @@ public class TypeCheckTest extends TestCase {
         assertHasProblem("tipo declarado em: mas2j:1", r);
     }
 
+    public void testAgentParametersInMas2j() throws Exception {
+        // crenças e objetivos iniciais passados como parâmetro do agente no .mas2j
+        String ok  = "MAS m { agents: a [beliefs=\"temperatura(forno, 200)\", goals=\"servir(bolo)\"]; types { temperatura(atom, number); servir(atom); } }";
+        assertTrue(check(ok, "").isOk());
+        String bad = "MAS m { agents: a [beliefs=\"temperatura(forno, quente)\", goals=\"servir(10)\"]; types { temperatura(atom, number); servir(atom); } }";
+        TypeCheckReport r = check(bad, "");
+        assertProblems(2, r);
+        assertHasProblem("parâmetro beliefs do agente a", r);
+        assertHasProblem("parâmetro goals do agente a", r);
+    }
+
     public void testAgentOverridesMas2j() throws Exception {
         String mas = "MAS m { agents: a; types { temperatura(atom, number); servir(atom); } }";
         String code = "{ type(temperatura(atom, string)) } temperatura(forno, \"alta\"). servir(10).";

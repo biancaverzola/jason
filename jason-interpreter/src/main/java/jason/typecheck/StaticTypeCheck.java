@@ -22,7 +22,9 @@ import java.util.regex.Pattern;
 
 import jason.JasonException;
 import jason.asSemantics.Agent;
+import jason.asSyntax.ASSyntax;
 import jason.asSyntax.Literal;
+import jason.asSyntax.Term;
 import jason.asSyntax.SourceInfo;
 import jason.mas2j.AgentParameters;
 import jason.mas2j.MAS2JProject;
@@ -227,7 +229,40 @@ public class StaticTypeCheck {
             global.validate(report);
         for (Map.Entry<String, Parsed> e : agents.entrySet())
             merged.put(e.getKey(), checkParsed(e.getValue(), global, report));
+
+        // 4. crenças e objetivos iniciais passados como parâmetro no .mas2j ([beliefs="..."], [goals="..."])
+        String projectFile = project.getProjectFile() != null ? project.getProjectFile().getName() : "mas2j";
+        for (AgentParameters ap : project.getAgents()) {
+            TypeTable t = ap.getSource() == null ? null : merged.get(ap.getSource().toString());
+            if (t != null)
+                checkAgentParameters(ap, t, projectFile, report);
+        }
         return new Analysis(global, merged, true);
+    }
+
+    /**
+     * Verifica as crenças e os objetivos iniciais passados como parâmetro do agente no .mas2j,
+     * ex.: agents: p2 [beliefs="preco(30)", goals="iniciar(1)"]; com a tabela de tipos do agente.
+     * Eles não fazem parte do .asl e são acrescentados pelo Jason na criação do agente.
+     */
+    static void checkAgentParameters(AgentParameters ap, TypeTable table, String projectFile, TypeCheckReport report) {
+        TypeChecker checker = new TypeChecker(table, report);
+        for (String key : new String[] { "beliefs", "goals" }) {
+            String v = ap.getOption(key);
+            if (v == null)
+                continue;
+            if (v.startsWith("\"") && v.endsWith("\""))  // como em Settings.getUserParameter
+                v = v.substring(1, v.length() - 1).replaceAll("\\\\\"", "\"");
+            List<Term> terms;
+            try {
+                terms = ASSyntax.parseList("[" + v + "]").getAsList();
+            } catch (Exception e) {
+                continue; // o próprio Jason avisa que o parâmetro não é uma lista de literais
+            }
+            for (Term t : terms)
+                if (t.isLiteral())
+                    checker.checkContent((Literal) t, projectFile + " (parâmetro " + key + " do agente " + ap.getAgName() + ")");
+        }
     }
 
     private static void printReport(TypeCheckReport report) {
@@ -271,7 +306,10 @@ public class StaticTypeCheck {
         Parsed p = parseAgent(ag -> ag.parseAS(new StringReader(aslCode), "teste.asl"), report);
         if (p.agent == null)
             throw new IllegalArgumentException("erro de sintaxe no código de teste", p.error);
-        checkParsed(p, global, report);
+        TypeTable merged = checkParsed(p, global, report);
+        if (project != null)
+            for (AgentParameters ap : project.getAgents())
+                checkAgentParameters(ap, merged, "mas2j", report);
         return report;
     }
 
