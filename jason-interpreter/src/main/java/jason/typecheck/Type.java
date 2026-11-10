@@ -11,7 +11,7 @@ import jason.asSyntax.Term;
  * Um tipo do verificador estático.
  *
  * Tipos disponíveis:
- *  - atom, number, string, boolean, list, any
+ *  - atom, number, string, list, any (true e false são átomos)
  *  - list(T): lista cujos elementos são do tipo T
  *  - nome de um predicado declarado (ex.: pos, quando existe a declaração pos(number, number))
  *  - nome de um tipo enumerado: só aceita os valores listados, que são todos átomos,
@@ -21,12 +21,11 @@ import jason.asSyntax.Term;
  */
 public final class Type {
 
-    public enum Kind { ATOM, NUMBER, STRING, BOOLEAN, LIST, ANY, STRUCT, ENUM }
+    public enum Kind { ATOM, NUMBER, STRING, LIST, ANY, STRUCT, ENUM }
 
     public static final Type ATOM    = new Type(Kind.ATOM,    null, null, null, null);
     public static final Type NUMBER  = new Type(Kind.NUMBER,  null, null, null, null);
     public static final Type STRING  = new Type(Kind.STRING,  null, null, null, null);
-    public static final Type BOOLEAN = new Type(Kind.BOOLEAN, null, null, null, null);
     public static final Type LIST    = new Type(Kind.LIST,    null, null, null, null); // list sem tipo dos elementos
     public static final Type ANY     = new Type(Kind.ANY,     null, null, null, null);
 
@@ -118,7 +117,6 @@ public final class Type {
                 case "atom":    return ATOM;
                 case "number":  return NUMBER;
                 case "string":  return STRING;
-                case "boolean": return BOOLEAN;
                 case "list":    return LIST;
                 case "any":     return ANY;
                 default:        return struct(name);
@@ -141,7 +139,7 @@ public final class Type {
         switch (expected.kind) {
             case ATOM:
                 // true e false são átomos em Jason; os valores de um enumerado de átomos também
-                return actual.kind == Kind.ATOM || actual.kind == Kind.BOOLEAN
+                return actual.kind == Kind.ATOM
                     || (actual.kind == Kind.ENUM && actual.enumBase.kind == Kind.ATOM);
             case NUMBER:
             case STRING:
@@ -153,8 +151,6 @@ public final class Type {
                 if (actual.kind == Kind.ENUM)
                     return expected.structName.equals(actual.structName);
                 return accepts(expected.enumBase, actual);
-            case BOOLEAN:
-                return actual.kind == Kind.BOOLEAN;
             case LIST:
                 if (actual.kind != Kind.LIST)
                     return false;
@@ -180,7 +176,6 @@ public final class Type {
     public static Type moreSpecific(Type a, Type b) {
         if (a.isAny()) return b;
         if (b.isAny()) return a;
-        if (a.kind == Kind.ATOM && b.kind == Kind.BOOLEAN) return b;
         if (b.kind == Kind.ENUM && a.kind != Kind.ENUM) return b; // ex.: number e nota -> nota
         if (a.kind == Kind.LIST && a.elemType == null) return b;
         return a;
@@ -201,7 +196,6 @@ public final class Type {
             case ATOM:    return "atom";
             case NUMBER:  return "number";
             case STRING:  return "string";
-            case BOOLEAN: return "boolean";
             case ANY:     return "any";
             case STRUCT:  return structName;
             case ENUM:    return structName;

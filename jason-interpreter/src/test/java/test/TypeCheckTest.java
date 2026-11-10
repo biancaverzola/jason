@@ -68,11 +68,11 @@ public class TypeCheckTest extends TestCase {
 
     // ---- tipos -------------------------------------------------------------
 
-    public void testBoolean() {
-        assertTrue(check("{ type(ligado(boolean)) } ligado(true). ligado(false).").isOk());
-        assertProblems(1, check("{ type(ligado(boolean)) } ligado(sim)."));
-        // true e false também são átomos
-        assertTrue(check("{ type(estado(atom)) } estado(true).").isOk());
+    public void testTrueAndFalseAreAtoms() {
+        // não existe tipo boolean: true e false são átomos
+        assertTrue(check("{ type(estado(atom)) } estado(true). estado(false).").isOk());
+        assertProblems(1, check("{ type(estado(number)) } estado(true)."));
+        assertHasProblem("tipo desconhecido 'boolean'", check("{ type(ligado(boolean)) } ligado(true)."));
     }
 
     public void testAny() {

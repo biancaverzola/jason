@@ -313,7 +313,7 @@ public class TypeChecker {
         }
         if (expected.isStruct() && atom.getFunctor().equals(expected.getStructName()) && table.has(atom.getFunctor(), 0))
             return; // ex.: tipo "vazio" declarado como vazio
-        expect(expected, isBoolean(atom) ? Type.BOOLEAN : Type.ATOM, atom, c, d, pos);
+        expect(expected, Type.ATOM, atom, c, d, pos);
     }
 
     /**
@@ -332,13 +332,13 @@ public class TypeChecker {
             problem(c, pos + ": esperado " + expected.describeEnum() + ", encontrado " + v, d);
     }
 
-    /** o tipo de um valor escrito no código: number, string, boolean, atom ou a estrutura (ex.: pos) */
+    /** o tipo de um valor escrito no código: number, string, atom ou a estrutura (ex.: pos) */
     private static Type constantType(Term v) {
         if (v.isNumeric()) return Type.NUMBER;
         if (v.isString())  return Type.STRING;
         if (v.isLiteral() && ((Literal) v).getArity() > 0)
             return Type.struct(((Literal) v).getFunctor());
-        return v.isLiteral() && isBoolean((Literal) v) ? Type.BOOLEAN : Type.ATOM;
+        return Type.ATOM;
     }
 
     private void checkStructure(Literal l, Type expected, Ctx c, TypeDecl d, String pos) {
@@ -578,7 +578,7 @@ public class TypeChecker {
         if (t.isLiteral()) {
             Literal l = (Literal) t;
             if (l.getArity() == 0)
-                return isBoolean(l) ? Type.BOOLEAN : Type.ATOM;
+                return Type.ATOM;
             if (table.hasFunctor(l.getFunctor()))
                 return Type.struct(l.getFunctor());
         }
@@ -604,9 +604,6 @@ public class TypeChecker {
         return (d != null ? d.getPI().toString() : pos) + ", linha " + c.line;
     }
 
-    private static boolean isBoolean(Literal l) {
-        return l.getArity() == 0 && (l.getFunctor().equals("true") || l.getFunctor().equals("false"));
-    }
 
     /** texto de um termo para as mensagens, sem os parênteses externos: "(T > 180)" -> "T > 180" */
     private static String show(Term t) {

@@ -2,7 +2,7 @@
 
 { type(pos(number, number), localizacao(atom, pos)) }
 { type(caminho(list(pos))) }
-{ type(ligado(boolean)) }
+{ type(ligado(number)) }
 { type(nome(string)) }
 { type(idade(number)) }
 { type(cor(cores)) }                   // ERRO: o tipo "cores" não existe
@@ -12,7 +12,7 @@ localizacao(robo, pos(3, "cinco")).    // ERRO: "cinco" não é number
 localizacao(robo, 7).                  // ERRO: 7 não é um pos
 localizacao(robo, ponto(1, 2)).        // ERRO: ponto(1,2) não é um pos
 caminho([pos(1,2), forno]).            // ERRO: forno não é um pos
-ligado(sim).                           // ERRO: sim não é boolean
+ligado(sim).                           // ERRO: sim não é number
 nome(bob).                             // ERRO: bob é atom, não string
 idade(30)[source(self)].               // ok: anotações são ignoradas
 idade(bob, 30).                        // ok: idade/2 não foi declarado (não é verificado)

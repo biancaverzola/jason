@@ -145,7 +145,7 @@ public class TypeTable {
                 String unknown = unknownName(t);
                 if (unknown != null) {
                     report.addProblem(d.getLocation(), "{ type(" + d + ") }",
-                            "tipo desconhecido '" + unknown + "' (use atom, number, string, boolean, list, list(T), any, o nome de um predicado declarado ou de um tipo enumerado)",
+                            "tipo desconhecido '" + unknown + "' (use atom, number, string, list, list(T), any, o nome de um predicado declarado ou de um tipo enumerado)",
                             null);
                 }
             }

@@ -4,7 +4,7 @@ MAS mundo {
         pos(number, number);
         localizacao(atom, pos);
         caminho(list(pos));
-        ligado(boolean);
+        ligado(atom);
         nome(string);
     }
 }
