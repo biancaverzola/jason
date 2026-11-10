@@ -358,6 +358,16 @@ public class TypeCheckTest extends TestCase {
         assertTrue(check(code).isOk());
     }
 
+    public void testOrderComparisonBetweenIncompatibleTypes() {
+        // nenhum lado é número, mas os tipos são diferentes
+        assertHasProblem("os dois lados têm tipos incompatíveis",
+                check("{ type(nome(string)) } +!g : nome(N) & N > abc <- .print(N)."));
+        // mesmo tipo: continua permitido
+        assertTrue(check("{ type(cor(atom)) } +!g : cor(C) & C > azul <- .print(C).").isOk());
+        // tipo desconhecido: continua aceito
+        assertTrue(check("{ type(nome(string)) } +!g : x(V) & V > abc <- .print(V).").isOk());
+    }
+
     public void testUnification() {
         String code = "{ type(idade(number)) } +!g <- Z = \"texto\"; +idade(Z).";
         assertHasProblem("Z vem de unificação", check(code));

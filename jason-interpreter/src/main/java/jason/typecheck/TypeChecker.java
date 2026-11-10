@@ -413,6 +413,8 @@ public class TypeChecker {
                 if (isNumber(typeOf(lhs, s)) || isNumber(typeOf(rhs, s))) {
                     checkNumericOperand(lhs, where, s, c);
                     checkNumericOperand(rhs, where, s, c);
+                } else if (!Type.compatible(typeOf(lhs, s), typeOf(rhs, s))) { // ex.: "a" > b
+                    problem(c, where + ": os dois lados têm tipos incompatíveis (" + typeOf(lhs, s) + " e " + typeOf(rhs, s) + ")", null);
                 }
                 break;
             }
