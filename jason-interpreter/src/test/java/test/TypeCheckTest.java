@@ -397,6 +397,17 @@ public class TypeCheckTest extends TestCase {
         assertTrue(check("{ type(idade(number)) } +!g <- .send(bob, tell, idade(\"x\")); .print(idade(\"y\")).").isOk());
     }
 
+    public void testAddPlanWrittenInCode() {
+        // plano escrito no próprio código como argumento de .add_plan: verificado na etapa estática
+        String d = "{ type(temperatura(atom, number)) } ";
+        assertTrue(check(d + "+!a <- .add_plan({ +!g <- +temperatura(forno, 200) }).").isOk());
+        TypeCheckReport r = check(d + "+!a <- .add_plan({ +!g <- +temperatura(forno, \"alta\") }).");
+        assertProblems(1, r);
+        assertHasProblem("\"alta\"", r);
+        // lista de planos
+        assertProblems(1, check(d + "+!a <- .add_plan([{ +!g <- +temperatura(forno, 1) }, { +!h <- ?temperatura(forno, x) }])."));
+    }
+
     // ---- .mas2j e sobrescrita ---------------------------------------------
 
     public void testMas2jDeclarations() throws Exception {

@@ -76,7 +76,10 @@ public class TypeChecker {
             this.code = code;
         }
         String location() {
-            return TypeCheckReport.shortFile(file) + (line > 0 ? ":" + line : "");
+            String f = file == null || file.isEmpty() ? "" : TypeCheckReport.shortFile(file);
+            if (f.isEmpty()) // ex.: plano recebido por tellHow, que não vem de um arquivo
+                return line > 0 ? "linha " + line : "?";
+            return f + (line > 0 ? ":" + line : "");
         }
     }
 
@@ -106,22 +109,18 @@ public class TypeChecker {
 
     public void checkAgent(Agent ag) {
         safely(this::checkEnumDecls);
+        checkComponents(ag);
+    }
 
+    /**
+     * Verifica as crenças, os objetivos e os planos de um agente, sem verificar de novo as
+     * declarações da tabela. Usado também para o código carregado durante a execução
+     * (.include como ação e o comando jason agent load-into).
+     */
+    public void checkComponents(Agent ag) {
         // cada crença, objetivo e plano é verificado separadamente: se houver um erro interno
         // (um bug do verificador) em um deles, só ele fica sem verificação (ver 4.19)
-        for (Literal b : ag.getInitialBels()) {
-            safely(() -> {
-                Ctx c = ctxFor(b, null);
-                Scope s = new Scope();
-                if (b.isRule()) {
-                    Rule r = (Rule) b;
-                    checkLiteral(r.getHead(), s, c);
-                    checkFormula(r.getBody(), s, c);
-                } else {
-                    checkLiteral(b, s, c);
-                }
-            });
-        }
+        checkBeliefs(ag.getInitialBels());
 
         for (Literal g : ag.getInitialGoals()) {
             safely(() -> checkLiteral(g, new Scope(), ctxFor(g, null)));
@@ -230,7 +229,41 @@ public class TypeChecker {
         }
     }
 
+    /** verifica crenças e regras, ex.: as que já estão na base de crenças de um agente */
+    public void checkBeliefs(Iterable<Literal> beliefs) {
+        for (Literal b : beliefs) {
+            safely(() -> {
+                Ctx c = ctxFor(b, null);
+                Scope s = new Scope();
+                if (b.isRule()) {
+                    Rule r = (Rule) b;
+                    checkLiteral(r.getHead(), s, c);
+                    checkFormula(r.getBody(), s, c);
+                } else {
+                    checkLiteral(b, s, c);
+                }
+            });
+        }
+    }
+
+    /** verifica planos isolados, ex.: os adicionados com .add_plan durante a execução */
+    public void checkPlans(Iterable<Plan> plans) {
+        for (Plan p : plans)
+            safely(() -> checkPlan(p));
+    }
+
     private void checkInternalAction(InternalActionLiteral ia, Scope s, Ctx c) {
+        if (ia.getFunctor().equals(".add_plan") && ia.getArity() > 0) {
+            // planos escritos no próprio código, ex.: .add_plan({ +!g <- +temperatura(forno, "alta") })
+            Term arg = ia.getTerm(0);
+            if (arg instanceof Plan)
+                checkPlan((Plan) arg);
+            else if (arg.isList())
+                for (Term t : (ListTerm) arg)
+                    if (t instanceof Plan)
+                        checkPlan((Plan) t);
+            return;
+        }
         if (!CONTROL_STRUCTURES.contains(ia.getFunctor()))
             return; // .print, .send, ...: argumentos não são verificados (nível 3)
         for (Term arg : ia.getTerms()) {

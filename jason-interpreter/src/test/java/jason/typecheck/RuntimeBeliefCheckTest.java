@@ -19,6 +19,7 @@ public class RuntimeBeliefCheckTest extends TestCase {
         table.add(TypeDirective.parseDecl(ASSyntax.parseFormula("canto = [pos(0,0), pos(9,9)]"), "t.mas2j", 1, true, r), r);
         table.add(TypeDirective.parseDecl(ASSyntax.parseLiteral("alvo(canto)"), "t.mas2j", 1, true, r), r);
         table.add(TypeDirective.parseDecl(ASSyntax.parseLiteral("mira(canto)"), "t.mas2j", 1, true, r), r);
+        table.add(TypeDirective.parseDecl(ASSyntax.parseLiteral("atirar(canto)"), "t.mas2j", 1, true, r), r);
         assertTrue(r.isOk());
         RuntimeTypeCheck.setGlobal(table);
     }
@@ -108,6 +109,22 @@ public class RuntimeBeliefCheckTest extends TestCase {
         ag.assertPrint("falhou type_error", 10);  // o objetivo não é criado e o plano falha
         ag.addGoal("vai2");                       // !! também
         ag.assertPrint("falhou type_error", 10);
+    }
+
+    public void testEnvironmentAction() throws Exception {
+        // ações enviadas ao ambiente: o ambiente (Java) não usa os tipos, então o agente confere na saída
+        TestAgent ag = new TestAgent("robo");
+        ag.parseAScode(CODE);
+        assertNull(RuntimeTypeCheck.checkAction(ag.getTS(), ASSyntax.parseLiteral("atirar(pos(9,9))"), null));
+        assertNull(RuntimeTypeCheck.checkAction(ag.getTS(), ASSyntax.parseLiteral("atirar(pos(5,5))"), null)); // padrão: avisa e envia
+        options("jason.typecheck.actions.onfail = fail");
+        assertNotNull(RuntimeTypeCheck.checkAction(ag.getTS(), ASSyntax.parseLiteral("atirar(pos(5,5))"), null));
+        ag = new TestAgent("robo");
+        ag.parseAScode(CODE + "+!atira <- X = 5; atirar(pos(X, X)). -!atira[error(E)] <- jason.asunit.print(falhou, \" \", E). ");
+        ag.addGoal("atira");
+        ag.assertPrint("falhou type_error", 10);   // a ação não é enviada e o plano falha
+        options("jason.typecheck.actions.onfail = fail\njason.typecheck.actions = false");
+        assertNull(RuntimeTypeCheck.checkAction(ag.getTS(), ASSyntax.parseLiteral("atirar(pos(5,5))"), null));
     }
 
     public void testGoalsDisabled() throws Exception {

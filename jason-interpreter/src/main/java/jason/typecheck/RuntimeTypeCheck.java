@@ -89,6 +89,8 @@ public class RuntimeTypeCheck {
     public static final String PROP_BELIEFS_ONFAIL = "jason.typecheck.beliefs.onfail";
     public static final String PROP_GOALS = "jason.typecheck.goals";
     public static final String PROP_GOALS_ONFAIL = "jason.typecheck.goals.onfail";
+    public static final String PROP_ACTIONS = "jason.typecheck.actions";
+    public static final String PROP_ACTIONS_ONFAIL = "jason.typecheck.actions.onfail";
 
     /** percepções com erro já avisadas, por agente (para não repetir o aviso a cada ciclo) */
     private static final java.util.Map<Agent, Set<String>> reportedPercepts = Collections.synchronizedMap(new WeakHashMap<>());
@@ -119,6 +121,14 @@ public class RuntimeTypeCheck {
         tables.put(aslSource, merged);
     }
 
+    // tabelas de agentes que receberam declarações durante a execução (.include como ação);
+    // por agente, e não por .asl, para não afetar outros agentes criados do mesmo arquivo
+    private static final Map<Agent, TypeTable> agentTables = Collections.synchronizedMap(new WeakHashMap<>());
+
+    static void registerAgent(Agent ag, TypeTable t) {
+        agentTables.put(ag, t);
+    }
+
     static boolean isRegistered(String aslSource) {
         return tables.containsKey(aslSource);
     }
@@ -127,6 +137,7 @@ public class RuntimeTypeCheck {
     static void clear() {
         global = new TypeTable();
         tables.clear();
+        agentTables.clear();
     }
 
     public static boolean isEnabled() {
@@ -158,6 +169,15 @@ public class RuntimeTypeCheck {
         return isEnabled() && !"false".equalsIgnoreCase(property(PROP_GOALS));
     }
 
+    public static boolean actionsEnabled() {
+        return isEnabled() && !"false".equalsIgnoreCase(property(PROP_ACTIONS));
+    }
+
+    static boolean failOnBadAction() {
+        String v = property(PROP_ACTIONS_ONFAIL);
+        return v != null && "fail".equalsIgnoreCase(v.trim()); // padrão: warn
+    }
+
     static boolean failOnBadGoal() {
         String v = property(PROP_GOALS_ONFAIL);
         return v != null && "fail".equalsIgnoreCase(v.trim()); // padrão: warn
@@ -183,6 +203,32 @@ public class RuntimeTypeCheck {
      */
     public static String checkQuery(TransitionSystem ts, Literal query, Intention i) {
         return checkGoal(ts, query, i, true);
+    }
+
+    /**
+     * Chamado pelo TransitionSystem antes de enviar uma ação ao ambiente. O ambiente (código Java)
+     * não usa as declarações de tipo, então a ação é conferida aqui, na saída do agente.
+     * @return null se a ação pode ser enviada; a mensagem de erro se o plano deve falhar
+     *         (só com jason.typecheck.actions.onfail = fail)
+     */
+    public static String checkAction(TransitionSystem ts, Literal action, Intention i) {
+        try {
+            if (!actionsEnabled())
+                return null;
+            TypeTable table = tableFor(ts.getAg());
+            if (table.isEmpty())
+                return null;
+            TypeCheckReport report = checkContent(table, withoutAnnots(action), beliefLocation(action, i));
+            if (report.isOk())
+                return null;
+            boolean fail = failOnBadAction();
+            warn(ts.getAgArch().getAgName() + " enviou ao ambiente uma ação com tipo errado ("
+                    + (fail ? "a ação não foi enviada e o plano falhou" : "ação enviada mesmo assim") + ")", report);
+            return fail ? report.getProblems().get(0).getMessage() : null;
+        } catch (RuntimeException e) {
+            StaticTypeCheck.internalError(e);
+            return null;
+        }
     }
 
     private static String checkGoal(TransitionSystem ts, Literal goal, Intention i, boolean query) {
@@ -412,7 +458,10 @@ public class RuntimeTypeCheck {
     }
 
     /** a tabela de quem recebe; se o agente não tem tabela própria, valem as declarações do .mas2j */
-    private static TypeTable tableFor(Agent ag) {
+    static TypeTable tableFor(Agent ag) {
+        TypeTable own = agentTables.get(ag);
+        if (own != null)
+            return own;
         String src = ag.getASLSrc();
         TypeTable t = src == null ? null : tables.get(src);
         return t != null ? t : global;

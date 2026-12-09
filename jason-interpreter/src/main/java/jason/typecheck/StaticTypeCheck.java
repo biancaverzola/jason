@@ -265,6 +265,129 @@ public class StaticTypeCheck {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Código carregado durante a execução (.add_plan, .include como ação, jason agent load-into)
+    // ------------------------------------------------------------------
+
+    /** planos adicionados com .add_plan (inclusive os recebidos por tellHow) */
+    public static void checkLoadedPlans(Agent target, Iterable<jason.asSyntax.Plan> plans, String how) throws JasonException {
+        try {
+            TypeTable table = loadedCodeTable(target);
+            if (table == null)
+                return;
+            TypeCheckReport report = new TypeCheckReport();
+            new TypeChecker(table, report).checkPlans(plans);
+            finishLoaded(target, report, how);
+        } catch (RuntimeException e) {
+            internalError(e);
+        }
+    }
+
+    /** como o .include lê o arquivo (ver {@link #includeAtRuntime}) */
+    public interface Include {
+        Agent load() throws Exception;
+    }
+
+    /**
+     * .include usado como ação. As declarações de tipo do arquivo incluído passam a valer
+     * para este agente a partir daqui: o código incluído é verificado com elas, e também o
+     * que o agente já tem (crenças e planos), já que um tipo novo pode tornar errado algo
+     * que antes não era verificado. Depois disso, a verificação em tempo de execução do
+     * agente também usa as novas declarações.
+     */
+    public static Agent includeAtRuntime(Agent target, Include include) throws Exception {
+        if (target == null || isOff(PROP_ENABLED) || isOff(PROP_STATIC))
+            return include.load();
+
+        TypeCheckReport report = new TypeCheckReport();
+        TypeDirective.startCollecting(report);
+        Agent loaded;
+        List<TypeDecl> decls;
+        try {
+            loaded = include.load();
+        } finally {
+            decls = new ArrayList<>(TypeDirective.stopCollecting());
+        }
+        try {
+            TypeTable table = RuntimeTypeCheck.tableFor(target);
+            boolean newDecls = !decls.isEmpty();
+            if (newDecls) {
+                TypeTable included = new TypeTable();
+                for (TypeDecl d : decls)
+                    included.add(d, report);
+                table = TypeTable.merge(table, included);
+            }
+            if (table.isEmpty() && !isForced() && report.isOk())
+                return loaded;
+
+            TypeChecker checker = new TypeChecker(table, report);
+            if (newDecls) {
+                if (loaded != null)
+                    checker.checkAgent(loaded); // também confere as próprias declarações
+                // o que o agente já tem, agora com as declarações novas
+                List<jason.asSyntax.Literal> bels = new ArrayList<>();
+                target.getBB().getLock().lock();
+                try {
+                    for (jason.asSyntax.Literal b : target.getBB())
+                        bels.add(b);
+                } finally {
+                    target.getBB().getLock().unlock();
+                }
+                checker.checkBeliefs(bels);
+                checker.checkPlans(new ArrayList<>(target.getPL().getPlans()));
+            } else if (loaded != null) {
+                checker.checkComponents(loaded);
+            }
+            finishLoaded(target, report, "por .include");
+            if (newDecls)
+                RuntimeTypeCheck.registerAgent(target, table);
+        } catch (RuntimeException e) {
+            internalError(e);
+        }
+        return loaded;
+    }
+
+    /** código AgentSpeak em texto, ex.: jason agent load-into e jason agent start --source */
+    public static void checkLoadedCode(Agent target, String code, String sourceId, String how) throws JasonException {
+        try {
+            TypeTable table = loadedCodeTable(target);
+            if (table == null || code == null)
+                return;
+            TypeCheckReport report = new TypeCheckReport();
+            Parsed p = parseAgent(ag -> ag.parseAS(new StringReader(code), sourceId), report);
+            if (p.agent == null)
+                return; // erro de sintaxe: o próprio Jason mostra ao carregar o código
+            TypeTable codeTable = new TypeTable();
+            for (TypeDecl d : p.decls)
+                codeTable.add(d, report);
+            new TypeChecker(TypeTable.merge(table, codeTable), report).checkComponents(p.agent);
+            finishLoaded(target, report, how);
+        } catch (RuntimeException e) {
+            internalError(e);
+        }
+    }
+
+    /** a tabela do agente que recebe o código, ou null se não há nada a verificar */
+    private static TypeTable loadedCodeTable(Agent target) {
+        if (target == null || isOff(PROP_ENABLED) || isOff(PROP_STATIC))
+            return null;
+        TypeTable table = RuntimeTypeCheck.tableFor(target);
+        if (table == null || (table.isEmpty() && !isForced()))
+            return null;
+        return table;
+    }
+
+    private static void finishLoaded(Agent target, TypeCheckReport report, String how) throws JasonException {
+        if (report.isOk())
+            return;
+        String name = target.getTS() != null && target.getTS().getAgArch() != null ? target.getTS().getAgArch().getAgName() : "?";
+        report.setSubject("código carregado no agente " + name + " durante a execução, " + how);
+        printReport(report);
+        if (stopOnFail())
+            throw new JasonException("o código não foi carregado no agente " + name + " por causa dos erros de tipo");
+        logger.warning("O código vai ser carregado mesmo assim.");
+    }
+
     private static void printReport(TypeCheckReport report) {
         if (report.isOk())
             logger.info(report.format());

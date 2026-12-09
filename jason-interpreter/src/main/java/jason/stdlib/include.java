@@ -64,11 +64,12 @@ public class include extends DefaultInternalAction {
         Pred inc = new Pred(ns, "include");
         inc.addTerms(args);
 
-        Agent result = ((Include)DirectiveProcessor.getDirective("include")).process(
-                           inc,
-                           ag,
-                           null);
-
+        // type checking of the included code; its type declarations hold for this agent from now on (see jason.typecheck)
+        Agent result = jason.typecheck.StaticTypeCheck.includeAtRuntime(ag, () ->
+                           ((Include)DirectiveProcessor.getDirective("include")).process(
+                               inc,
+                               ag,
+                               null));
         ag.importComponents(result);
         ag.addInitialBelsInBB();
         ag.addInitialGoalsInTS();

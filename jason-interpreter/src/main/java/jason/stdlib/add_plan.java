@@ -119,12 +119,18 @@ public class add_plan extends DefaultInternalAction {
         if (args.length > 2)
             before = args[2].toString().equals("begin");
 
+        java.util.List<Plan> plans = new java.util.ArrayList<>();
         if (args[0].isList()) { // arg[0] is a list of strings
             for (Term t: (ListTerm) args[0]) {
-                ts.getAg().getPL().add( transform2plan(t), source, before);
+                plans.add( transform2plan(t) );
             }
         } else { // args[0] is a plan
-            ts.getAg().getPL().add( transform2plan(args[0]), source, before);
+            plans.add( transform2plan(args[0]) );
+        }
+        jason.typecheck.StaticTypeCheck.checkLoadedPlans(ts.getAg(), plans,
+                source.equals(BeliefBase.ASelf) ? "por .add_plan" : "recebido de " + source + " por tellHow"); // type checking of the new plans (see jason.typecheck)
+        for (Plan p: plans) {
+            ts.getAg().getPL().add( p, source, before);
         }
 
         if (ts.getAg().getPL().hasMetaEventPlans())

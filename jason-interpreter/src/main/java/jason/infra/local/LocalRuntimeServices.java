@@ -196,6 +196,7 @@ public class LocalRuntimeServices extends BaseRuntimeServices {
                         ag.getPL().remove(l);
                     }
                 }
+                jason.typecheck.StaticTypeCheck.checkLoadedCode(ag, code, sourceId, "pelo comando jason"); // type checking of the loaded code (see jason.typecheck)
                 ag.parseAS(new StringReader(code), sourceId);
                 ag.addInitialBelsInBB();
                 ag.addInitialGoalsInTS();

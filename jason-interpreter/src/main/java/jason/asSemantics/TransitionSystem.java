@@ -938,6 +938,11 @@ public class TransitionSystem implements Serializable {
         // Rule Action
         case action:
             body = (Literal)body.capply(u);
+            String actionTypeError = jason.typecheck.RuntimeTypeCheck.checkAction(this, body, curInt); // checks the types of the action (see jason.typecheck)
+            if (actionTypeError != null) {
+                generateGoalDeletion(curInt, JasonException.createBasicErrorAnnots("type_error", actionTypeError), ASSyntax.createAtom("type_error"));
+                break;
+            }
             C.A = new ActionExec(body, curInt);
             break;
 
