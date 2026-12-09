@@ -1,0 +1,12 @@
+MAS exemplo {
+    agents: ag;
+    types {
+        cor = [amarela, azul];
+        temperatura(atom, number);
+        atender(string);
+        levar(cor);
+        mochila(cor);
+        ligar(atom);
+        notas(list(number));
+    }
+}

@@ -1,0 +1,9 @@
+// Leilão: o leiloeiro pergunta o lance de cada participante e vende pelo maior.
+MAS leilao {
+    agents: leiloeiro; l1; l2; l3;
+
+    types {
+        lance(atom, number);
+        oferta(number, atom);
+    }
+}

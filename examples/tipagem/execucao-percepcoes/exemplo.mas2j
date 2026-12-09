@@ -1,0 +1,8 @@
+MAS exemplo {
+    environment: Amb agents: ag;
+    types {
+        cor = [amarela, azul];
+        temperatura(atom, number);
+        levar(cor);
+    }
+}

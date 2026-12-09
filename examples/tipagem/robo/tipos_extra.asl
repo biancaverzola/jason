@@ -1,1 +1,0 @@
-{ type(mover(number)) }

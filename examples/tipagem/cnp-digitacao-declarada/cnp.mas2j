@@ -1,0 +1,14 @@
+// Contract Net: o iniciador pede propostas e contrata quem cobrar menos.
+MAS cnp {
+    agents: iniciador; p1; p2; p3;
+
+    types {
+        tarefa = [transporte, montagem];
+        cfp(number, tarefa);
+        proposta(number, number);
+        recusa(number);
+        aceite(number);
+        preco(number);
+        iniciar(number, tarefa);
+    }
+}

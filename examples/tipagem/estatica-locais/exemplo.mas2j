@@ -1,0 +1,4 @@
+MAS exemplo {
+    agents: ag;
+    types { atender(string); }
+}

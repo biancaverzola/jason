@@ -1,0 +1,8 @@
+MAS exemplo {
+    agents: sensor; painel;
+    types {
+        cor = [amarela, azul];
+        temperatura(atom, number);
+        levar(cor);
+    }
+}

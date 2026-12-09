@@ -1,0 +1,15 @@
+// Produtor e consumidor: o buffer limitado é um agente (no lugar de um artefato)
+// e os planos que alteram o buffer são atômicos.
+MAS pc {
+    agents: buffer; produtor; consumidor;
+
+    types {
+        buffer(list(number));
+        capacidade(number);
+        maximo(number);
+        put(number);
+        item(number);
+        aceito(number);
+        cheio(number);
+    }
+}

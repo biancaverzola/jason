@@ -1,0 +1,11 @@
+// Jogo de Nim: quem retirar a última peça vence. Cada jogada retira 1, 2 ou 3 peças.
+MAS nim {
+    agents: juiz; j1 jogador.asl; j2 jogador.asl;
+
+    types {
+        jogada = [1, 2, 3];
+        retirar(jogada);
+        pilha(number);
+        jogar(number);
+    }
+}

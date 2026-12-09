@@ -1,0 +1,10 @@
+// Anel: um token dá voltas por cinco agentes até o contador chegar a zero.
+MAS anel {
+    agents: n1 no.asl; n2 no.asl; n3 no.asl; n4 no.asl; n5 no.asl;
+
+    types {
+        vizinho(atom, atom);
+        saltos(number);
+        passar(number);
+    }
+}
