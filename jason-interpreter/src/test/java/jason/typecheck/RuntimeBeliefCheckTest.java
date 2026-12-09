@@ -3,6 +3,7 @@ package jason.typecheck;
 import java.io.ByteArrayInputStream;
 import java.util.logging.LogManager;
 
+import jason.JasonException;
 import jason.asSyntax.ASSyntax;
 import jason.asunit.TestAgent;
 import junit.framework.TestCase;
@@ -223,5 +224,28 @@ public class RuntimeBeliefCheckTest extends TestCase {
         options("jason.typecheck.beliefs.onfail = fail");
         assertTrue(RuntimeTypeCheck.acceptPercept(ag, ASSyntax.parseLiteral("temperatura(forno, 80)")));
         assertFalse(RuntimeTypeCheck.acceptPercept(ag, ASSyntax.parseLiteral("temperatura(forno, \"quente\")"))); // descartada
+    }
+
+    /** jason agent load-into: as declarações de tipo do código carregado passam a valer para o agente */
+    public void testTypesLoadedByJasonCommand() throws Exception {
+        options("jason.typecheck.onfail = stop\njason.typecheck.beliefs.onfail = fail");
+        RuntimeTypeCheck.clear(); // agente sem nenhuma declaração de tipo
+        TestAgent ag = new TestAgent("robo");
+        ag.parseAScode("nivel(alto). " +
+                "+!sobe(V) <- +nivel(V); jason.asunit.print(continuei). " +
+                "-!sobe(_)[error(E)] <- jason.asunit.print(falhou, \" \", E). ");
+
+        // a declaração nova não combina com a crença que o agente já tem: o código é recusado
+        try {
+            StaticTypeCheck.checkLoadedCode(ag, "{ type(nivel(number)) }", "tipos.asl", "pelo comando jason");
+            fail("deveria recusar o código");
+        } catch (JasonException e) {
+            // esperado
+        }
+
+        // uma declaração que combina: é aceita e passa a valer na execução
+        StaticTypeCheck.checkLoadedCode(ag, "{ type(nivel(atom)) }", "tipos.asl", "pelo comando jason");
+        ag.addGoal("sobe(\"x\")"); // o valor só aparece na execução
+        ag.assertPrint("falhou type_error", 10);
     }
 }
