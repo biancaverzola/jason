@@ -1,10 +1,10 @@
 # Exemplos do verificador de tipos
 
-Exemplos usados na monografia. Cada pasta é um projeto Jason. Para executar um exemplo, entre na
-pasta dele e rode (trocando o caminho do `.jar`, se necessário):
+Exemplos do verificador de tipos. Cada pasta é um projeto Jason. Para executar um exemplo, compile o
+Jason, entre na pasta do exemplo e rode (o caminho aponta para o `.jar` gerado na raiz do repositório):
 
 ```
-java -cp ~/ufsc/tcc/jason/jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar jason.infra.local.RunLocalMAS exemplo.mas2j
+java -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar jason.infra.local.RunLocalMAS exemplo.mas2j
 ```
 
 As pastas dos casos de uso usam `cnp.mas2j` ou `nim.mas2j` no lugar de `exemplo.mas2j`.
@@ -19,13 +19,13 @@ jason.typecheck.runtime.onfail = reject
 O exemplo `execucao-percepcoes` tem um ambiente em Java, que precisa ser compilado antes:
 
 ```
-javac -cp ~/ufsc/tcc/jason/jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar Amb.java
-java -cp ~/ufsc/tcc/jason/jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar:. jason.infra.local.RunLocalMAS exemplo.mas2j
+javac -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar Amb.java
+java -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar:. jason.infra.local.RunLocalMAS exemplo.mas2j
 ```
 
 ## Verificação de Tipos para Jason
 
-| Pasta | Seção |
+| Pasta | Assunto |
 |---|---|
 | `estatica-locais` | Verificação Estática: tabela dos lugares onde os predicados são verificados |
 | `estatica-relatorio` | Verificação Estática: relatório com três inconsistências |
@@ -57,3 +57,7 @@ As versões corretas estão em `casos/contract-net` e `casos/nim`. As variaçõe
 | `nim-soma` | O que o Verificador Não Resolve |
 
 Para comparar com o comportamento sem o verificador, use `jason.typecheck = false`.
+
+## Uso em Código Existente
+
+A pasta `codigo-existente` tem quatro exemplos do Jason com declarações de tipo acrescentadas, sem alteração no código. As instruções estão no `README.md` dessa pasta.

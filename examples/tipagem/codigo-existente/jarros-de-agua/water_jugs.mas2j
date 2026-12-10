@@ -1,0 +1,20 @@
+MAS water_jugs {
+
+    environment: Jugs
+    //environment: Jugs(view) // version with a simple animation of the operations
+
+    agents: agent_simple;
+    //agents: agent_a_star;
+
+    types {
+        capacidade = [5, 3];               // os dois jarros
+        jug(capacidade, number);
+        fill(capacidade);
+        empty(capacidade);
+        pour(capacidade, capacidade);
+        jugs(number, number);
+        steps(number);
+        suc(list(number), list(number), number, any);
+        h(list(number), list(number), number);
+    }
+}

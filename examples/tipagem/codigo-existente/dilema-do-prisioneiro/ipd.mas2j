@@ -1,0 +1,22 @@
+/* Jason Project */
+
+MAS ipd {
+
+    agents: arbitrer; playerTFT #3; playerAllD #3; playerAllC #3;
+
+    types {
+        jogada = [c, d];
+        payoffs(jogada, jogada, number, number);
+        play(number, jogada);
+        arrested(number, atom);
+        score(number, number);
+        player(atom);
+        my_score(number);
+        time(number);
+        num_rounds(number);
+        take_records(number, atom, jogada);
+        last_move(atom, jogada);
+        select(atom, atom);
+        two_randoms(number, number, number);
+    }
+}

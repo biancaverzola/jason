@@ -1,0 +1,75 @@
+/*
+ * Jason Team for the
+ *   Multi-Agent Programming Contest 2007
+ *   (http://cig.in.tu-clausthal.de/AgentContest2007)
+ *
+ *   Configuration for local simulator
+ *
+ * By Jomi & Rafael
+ */
+
+MAS miners {
+    environment: env.MiningEnvironment(11, 100, yes, "dummy", "miner", 1000)
+        // parameters: 1. environment configuration id (from 1 to 13)
+        //                   11 is Fence in 2007 Contest
+        //                   12 is Semiramis in 2007 Contest
+        //                   13 is Overkill in 2007 Contest
+        //             2. sleep time (in ms) after each action
+        //             3. whether display the gui
+        //             4. name of the agents of red team
+        //             5. name of the agents of blue team
+        //             6. window size
+
+    agents:
+        // red team
+        dummy agentArchClass arch.LocalMinerArch #6;
+
+        // blue team
+        leader
+               beliefBaseClass agent.DiscardBelsBB("my_status","picked","committed_to","cell");
+
+        miner  //[teamSize=6]
+               agentClass agent.SelectEvent
+               beliefBaseClass agent.UniqueBelsBB("gsize(_,_,_)","depot(_,_,_)","steps(_,_)","committed_to(_,_,key)")
+               agentArchClass arch.LocalMinerArch
+               #6;
+
+    types {
+        objeto = [obstacle, gold, enemy, ally, empty];
+        acao = [up, down, left, right, skip, pick, drop];
+        estrategia = [near_unvisited, quadrant];
+
+        // percepções e crenças vindas do ambiente
+        pos(number, number, number);
+        cell(number, number, objeto);
+        carrying_gold(number);
+        gsize(number, number, number);
+        depot(number, number, number);
+        steps(number, number);
+        end_of_simulation(number, any);
+
+        // crenças e objetivos dos agentes
+        pos(number, number);
+        gold(number, number);
+        init_pos(number, number, number);
+        back_pos(number, number);
+        last_checked(number, number);
+        around(number, number);
+        last_dir(atom);                    // uma direção ou null
+        search_gold_strategy(estrategia);
+        quad(number, number, number, number, number, number);
+        quadrant(number, number, number, number);
+
+        // protocolo de alocação do ouro
+        bid(gold, number, atom);
+        allocated(gold, atom);
+        committed_to(gold, number, atom);
+        picked(gold);
+        announced(gold);
+
+        // ação do ambiente
+        do(acao);
+    }
+
+    aslSourcePath: "asl";
+}

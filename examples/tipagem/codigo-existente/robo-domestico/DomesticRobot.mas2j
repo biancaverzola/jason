@@ -1,0 +1,37 @@
+/* Jason Project
+
+   See Prometheus specification in doc folder
+
+*/
+
+MAS domestic_robot {
+    environment: HouseEnv(gui) // use "nogui" as parameter to not show the GUI
+    agents: robot;
+            owner;
+            supermarket;
+
+    types {
+        produto = [beer];
+        lugar = [fridge, owner];
+        available(produto, lugar);
+        limit(produto, number);
+        too_much(produto);
+        consumed(number, number, number, number, number, number, produto);
+        has(atom, produto);
+        at(atom, lugar);
+        stock(produto, number);
+        delivered(produto, number, number);
+        order(produto, number);
+        last_order_id(number);
+        msg(string);
+        time(string);
+        get(produto);
+        drink(produto);
+        move_towards(lugar);
+        open(atom);
+        close(atom);
+        hand_in(produto);
+        sip(produto);
+        deliver(produto, number);
+    }
+}
