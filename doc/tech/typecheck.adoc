@@ -1,0 +1,223 @@
+= Type Checking in Jason
+:toc: right
+:source-highlighter: coderay
+:icons: font
+:prewrap!:
+
+ifdef::env-github[]
+:tip-caption: :bulb:
+:note-caption: :information_source:
+:important-caption: :heavy_exclamation_mark:
+:caution-caption: :fire:
+:warning-caption: :warning:
+endif::[]
+
+
+ifdef::env-github[:outfilesuffix: .adoc]
+
+== Introduction
+
+This version of Jason includes an optional type checker. The programmer declares the types of the arguments of predicates, and the checker reports values that do not match these declarations.
+
+The checker works in two stages:
+
+* a *static stage*, that runs before the environment and the agents are created and analyses the code of each agent without executing it;
+* a *runtime stage*, that checks values that only exist during the execution, such as the content of messages, environment percepts and the values of variables in plans.
+
+The checker is optional and incremental:
+
+* a project without type declarations behaves exactly as in the original Jason, and the checker prints nothing;
+* only declared predicates are checked, so types can be added gradually, starting with the most important parts of the system;
+* by default, a problem only produces a warning and the system runs normally (see <<Configuration>>).
+
+== Building
+
+Java 21 is required. In the root of the repository, run:
+
+----
+./gradlew config
+----
+
+This task builds the Jason command line interface, including the checker, and prints the commands to set the `JASON_HOME` and `PATH` variables. The resulting jar file is `jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar`, and a system can be run directly from it, in the folder of the project:
+
+----
+java -cp <path to>/jason-cli-all-3.3.3-tipos.jar jason.infra.local.RunLocalMAS project.mas2j
+----
+
+The messages of the type checker appear, together with the other messages of the system, in the MAS Console window of Jason. If the folder has a `logging.properties` file, it is used to configure the log and the type checker (see <<Configuration>>).
+
+== Declaring types
+
+=== In the `.mas2j` file
+
+Declarations in the `types` block of the `.mas2j` file are valid for all agents. Each declaration gives the type expected for each argument of a predicate:
+
+[source,jasonproject]
+----
+MAS kitchen {
+    agents: cook; supervisor;
+
+    types {
+        colour = [yellow, blue];        // enumerated type
+        temperature(atom, number);
+        take(colour);
+        pos(number, number);
+        path(list(pos));                // a declared predicate is also a type
+    }
+}
+----
+
+A predicate is identified by its name and arity, as in Jason: if only `temperature/2` is declared, `temperature(oven)` is not checked.
+
+=== In the `.asl` file
+
+The `type` directive declares types for a single agent. It adds new declarations or overrides a declaration of the `.mas2j` file, only for that agent:
+
+[source,jason]
+----
+{ type(temperature(atom, string)) }
+----
+
+The directive can also be placed in a file shared by several agents, using `{ include("types.asl") }`.
+
+=== Available types
+
+[cols="1,3"]
+|===
+| Type | Accepted values
+
+| `atom`        | atoms, such as `oven`; includes `true` and `false`
+| `number`      | numbers, such as `200` and `2.5`
+| `string`      | strings, such as `"high"`
+| `list`        | lists with any content
+| `list(T)`     | lists whose elements are of type `T`, such as `list(number)` or `list(pos)`
+| `any`         | any value
+| predicate name | structures of that predicate: with `pos(number, number)` declared, `pos` can be used as a type
+| enumerated type | only the listed values, such as `colour = [yellow, blue]`
+|===
+
+The values of an enumerated type can be atoms, numbers, strings or structures without variables, as long as all of them belong to the same category. A value of an enumerated type keeps the properties of its base type: a value of `grade = [1, 2, 3]` can be used in arithmetic operations.
+
+== What is checked
+
+=== Static stage
+
+For each declared predicate, the checker verifies initial beliefs and goals, rules and all parts of the plans: trigger, context and body, including `if`, `while` and `for`. It also reports:
+
+* arithmetic operations with non-numeric operands;
+* comparisons between values of incompatible types (`>`, `<`, `>=`, `<=` and `==`), since Jason allows them but their result does not depend on the values compared;
+* problems in the declarations themselves, such as unknown type names, a predicate declared with different types and empty enumerated types.
+
+The type of variables is not declared, but inferred in each plan or rule from the first information obtained about them.
+
+For example, with the declarations above, the code
+
+[source,jason]
+----
+!take(green).
++!adjust <- +temperature(oven, "high").
++!check : temperature(oven, T) <- take(T).
+----
+
+produces the following report:
+
+----
+[TypeCheck] Verificação estática de tipos [FAIL] - 3 problemas
+
+ag.asl:1  take(green)
+    argumento 1: esperado colour (yellow, blue), encontrado green
+    tipo declarado em: kitchen.mas2j:7
+
+ag.asl:2  temperature(oven,"high")
+    argumento 2: esperado number, encontrado string ("high")
+    tipo declarado em: kitchen.mas2j:6
+
+ag.asl:3  take(T)
+    argumento 1: esperado colour, encontrado number (T vem de temperature/2, linha 3)
+    tipo declarado em: kitchen.mas2j:7
+----
+
+When no problem is found, the report shows `[OK]`.
+
+=== Runtime stage
+
+Each agent checks what it receives and what it uses itself, based on its own declarations. The following values are checked:
+
+* the content of received messages (`tell`, `untell`, `achieve`, `unachieve`, `signal`, `askOne` and `askAll`), by the receiver;
+* the answers to `askOne` and `askAll`, by the agent that asked;
+* environment percepts, before they become beliefs;
+* beliefs added or removed by plans (`+`, `-` and `-+`), goals (`!` and `!!`), test goals (`?`) and environment actions, when they are executed and the variables already have values;
+* the code of agents created with `.create_agent`, before their creation;
+* code loaded into a running agent by `.add_plan`, `.include`, the `tellHow` performative and the `jason` command, before it is added to the agent. Type declarations loaded by `.include` or by the `jason` command become valid for the agent, and its current beliefs and plans are checked again.
+
+When a value comes from outside the agent, the report shows its origin (for instance, the sender and the content of a message) instead of a line of code.
+
+=== What is not checked
+
+* the content of a `.send` in the sender, since it is checked by the receiver;
+* the arguments of internal actions, such as `.print` and `.findall` (the code loaded by `.add_plan` and `.include` is checked, as described above);
+* annotations, such as `[source(bob)]`;
+* comparisons with `\==` between values of different types, since they may be intentional.
+
+== Configuration
+
+The checker is configured in the `logging.properties` file of the project, the same file used by Jason to configure its log. If the project does not have this file, it can be created by copying `jason-interpreter/src/main/resources/templates/logging.properties`. The options are added at the end of the file, one per line, for example:
+
+----
+jason.typecheck.onfail = stop
+jason.typecheck.runtime.onfail = fail
+----
+
+The following options enable or disable parts of the checker. Except for the first one, all are `true` by default:
+
+[cols="2,3"]
+|===
+| Option | Description
+
+| `jason.typecheck` | when the checker runs. By default, only if the project has type declarations; `true` runs it even without declarations; `false` disables it.
+| `jason.typecheck.static` | static stage
+| `jason.typecheck.runtime` | runtime stage
+| `jason.typecheck.beliefs` | beliefs changed by plans and percepts, at runtime
+| `jason.typecheck.goals` | goals and test goals created by plans, at runtime
+| `jason.typecheck.actions` | environment actions, at runtime
+| `jason.typecheck.comparisons` | compatibility of the two sides of `>`, `<`, `>=`, `<=` and `==`
+|===
+
+The following options define what happens when a problem is found. The default value of all of them is `warn`, that prints a warning and continues:
+
+[cols="2,3"]
+|===
+| Option | Values
+
+| `jason.typecheck.onfail` | `stop`: the system does not start, an agent with problems is not created at runtime, and code with problems is not loaded into a running agent.
+| `jason.typecheck.runtime.onfail` | `reject`: the message is discarded. `fail`: the message is discarded and a failure event is generated in the agent. For answers to `askOne` and `askAll`, both values make the plan that asked fail.
+| `jason.typecheck.beliefs.onfail` | `fail`: a wrong belief makes the plan fail, and a wrong percept is discarded.
+| `jason.typecheck.goals.onfail` | `fail`: a wrong goal or test goal makes the plan fail.
+| `jason.typecheck.actions.onfail` | `fail`: a wrong action is not sent to the environment and the plan fails.
+|===
+
+Whenever a plan fails because of a type problem, the failure has the annotation `error(type_error)`, so the program can react to it. For instance, the following plan handles a received message with a wrong type (with `jason.typecheck.runtime.onfail = fail`):
+
+[source,jason]
+----
+-!kqml_received(S, achieve, C, _)[error(type_error), error_msg(M)]
+   <- .print("invalid message from ", S, ": ", C).
+----
+
+== Source code and tests
+
+The checker is implemented in the package `jason.typecheck` of the `jason-interpreter` project. Its tests are in `jason-interpreter/src/test/java/test/TypeCheckTest.java` (static stage) and in `jason-interpreter/src/test/java/jason/typecheck` (runtime stage), and can be run, together with the other tests of Jason, with:
+
+----
+./gradlew :jason-interpreter:test
+----
+
+== Examples
+
+The folder link:../../examples/tipagem[examples/tipagem] contains:
+
+* examples of each feature of the checker (folders `estatica-*` and `execucao-*`);
+* two complete systems, an implementation of the Contract Net protocol and the game of Nim (folder `casos`), and variations of them with errors inserted on purpose (folders `cnp-*` and `nim-*`);
+* four examples of the Jason repository with type declarations added without changing their code (folder `codigo-existente`).
+
+The `README.md` files in `examples/tipagem` and `examples/tipagem/codigo-existente` explain how to run them.

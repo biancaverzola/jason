@@ -1,63 +1,76 @@
-# Exemplos do verificador de tipos
+# Type checker examples
 
-Exemplos do verificador de tipos. Cada pasta é um projeto Jason. Para executar um exemplo, compile o
-Jason, entre na pasta do exemplo e rode (o caminho aponta para o `.jar` gerado na raiz do repositório):
+Examples of the Jason type checker (see `doc/tech/typecheck.adoc`). Each folder is a Jason project.
+
+## Running
+
+First build Jason in the root of the repository with `./gradlew config`. Then, inside the folder of an
+example, run (the path below works for the folders directly inside `examples/tipagem`; for the folders
+inside `casos`, add one more `../`):
 
 ```
 java -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar jason.infra.local.RunLocalMAS exemplo.mas2j
 ```
 
-As pastas dos casos de uso usam `cnp.mas2j` ou `nim.mas2j` no lugar de `exemplo.mas2j`.
+The Contract Net folders use `cnp.mas2j` and the Nim folders use `nim.mas2j` instead of `exemplo.mas2j`.
 
-Cada pasta tem um `logging.properties`, que faz as mensagens aparecerem no terminal. As opções do
-verificador são acrescentadas no fim desse arquivo, uma por linha, por exemplo:
+The messages of the agents and of the type checker appear in the MAS Console window of Jason. The
+options of the type checker are set in a `logging.properties` file in the folder of the example. To
+change them, copy `jason-interpreter/src/main/resources/templates/logging.properties` to the folder and
+add the options at the end of the file, one per line, for example:
 
 ```
 jason.typecheck.runtime.onfail = reject
 ```
 
-O exemplo `execucao-percepcoes` tem um ambiente em Java, que precisa ser compilado antes:
+In this file, replacing the line `handlers = jason.runtime.MASConsoleLogHandler` by
+`handlers = java.util.logging.ConsoleHandler` makes the messages appear in the terminal instead of the
+window.
+
+To compare with the behaviour without the type checker, use `jason.typecheck = false`.
+
+The example `execucao-percepcoes` has an environment written in Java, which must be compiled first:
 
 ```
 javac -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar Amb.java
 java -cp ../../../jason-cli/build/bin/jason-cli-all-3.3.3-tipos.jar:. jason.infra.local.RunLocalMAS exemplo.mas2j
 ```
 
-## Verificação de Tipos para Jason
+## Features of the type checker
 
-| Pasta | Assunto |
+| Folder | Topic |
 |---|---|
-| `estatica-locais` | Verificação Estática: tabela dos lugares onde os predicados são verificados |
-| `estatica-relatorio` | Verificação Estática: relatório com três inconsistências |
-| `estatica-variaveis` | Verificação Estática: Variáveis |
-| `estatica-listas` | Verificação Estática: Listas |
-| `estatica-enumerados` | Verificação Estática: Enumerados |
-| `estatica-operacoes` | Verificação Estática: Operações Aritméticas e Comparações |
-| `execucao-mensagens` | Verificação em Tempo de Execução: Mensagens Recebidas |
-| `execucao-respostas` | Verificação em Tempo de Execução: Respostas de askOne e askAll |
-| `execucao-percepcoes` | Verificação em Tempo de Execução: Percepções do Ambiente (compilar antes o `Amb.java`) |
-| `execucao-crencas-objetivos` | Verificação em Tempo de Execução: Crenças, Objetivos e Consultas nos Planos |
-| `execucao-criacao` | Verificação em Tempo de Execução: Agentes Criados Durante a Execução |
-| `execucao-reacao` | Configuração: reação `fail` com o plano `-!kqml_received` (usar `jason.typecheck.runtime.onfail = fail`) |
+| `estatica-locais` | Static stage: places where declared predicates are checked |
+| `estatica-relatorio` | Static stage: report with three problems |
+| `estatica-variaveis` | Static stage: variables |
+| `estatica-listas` | Static stage: lists |
+| `estatica-enumerados` | Static stage: enumerated types |
+| `estatica-operacoes` | Static stage: arithmetic operations and comparisons |
+| `execucao-mensagens` | Runtime stage: received messages |
+| `execucao-respostas` | Runtime stage: answers to `askOne` and `askAll` |
+| `execucao-percepcoes` | Runtime stage: environment percepts (compile `Amb.java` first) |
+| `execucao-crencas-objetivos` | Runtime stage: beliefs, goals and test goals in plans |
+| `execucao-criacao` | Runtime stage: agents created with `.create_agent` |
+| `execucao-reacao` | Configuration: reaction to a wrong message with the plan `-!kqml_received` (its `logging.properties` sets `jason.typecheck.runtime.onfail = fail`) |
 
-## Casos de Uso e Avaliação
+## Contract Net and Nim
 
-As versões corretas estão em `casos/contract-net` e `casos/nim`. As variações com erro são:
+The correct versions of the two systems are in `casos/contract-net` and `casos/nim`. The variations with
+errors inserted on purpose are:
 
-| Pasta | Situação |
+| Folder | Error |
 |---|---|
-| `cnp-preco-texto` | Um Preço Escrito como Texto (também com `jason.typecheck.onfail = stop`) |
-| `cnp-term2string` | Um Valor Alterado Durante a Execução (também com `reject` e `fail`) |
-| `cnp-digitacao` | Um Erro de Digitação |
-| `cnp-digitacao-declarada` | Um Erro de Digitação, com `iniciar(number, tarefa)` declarado |
-| `cnp-argumentos-trocados` | O que o Verificador Não Resolve |
-| `nim-resto-zero` | Uma Jogada Calculada Incorretamente e Reação no Próprio Programa (com `fail`) |
-| `nim-trapaceiro` | Uma Jogada Inválida Escrita no Código |
-| `nim-pilha-texto` | Um Valor Inicial Escrito como Texto |
-| `nim-soma` | O que o Verificador Não Resolve |
+| `cnp-preco-texto` | The price of `p2` written as a string (also try `jason.typecheck.onfail = stop`) |
+| `cnp-term2string` | The price of `p2` converted to a string with `.term2string` before being sent (also try `reject` and `fail`) |
+| `cnp-digitacao` | The task typed as `trasporte` |
+| `cnp-digitacao-declarada` | The same error, with `iniciar(number, tarefa)` declared, so it is reported by the static stage |
+| `cnp-argumentos-trocados` | The arguments of the proposal swapped (not a type error, so nothing is reported) |
+| `nim-resto-zero` | The case of remainder zero not handled by the player (also try `jason.typecheck.runtime.onfail = fail`) |
+| `nim-trapaceiro` | A player that removes four pieces |
+| `nim-pilha-texto` | The initial pile written as a string |
+| `nim-soma` | A sum instead of a subtraction in the referee (not a type error, so nothing is reported) |
 
-Para comparar com o comportamento sem o verificador, use `jason.typecheck = false`.
+## Examples of the Jason repository
 
-## Uso em Código Existente
-
-A pasta `codigo-existente` tem quatro exemplos do Jason com declarações de tipo acrescentadas, sem alteração no código. As instruções estão no `README.md` dessa pasta.
+The folder `codigo-existente` has four examples of the Jason repository with type declarations added
+without changing their code. See the `README.md` in that folder.
