@@ -369,7 +369,7 @@ void types() :              { Token f; String a; String decl; String vals; Strin
 {
   [ <TYPES> "{"
     (
-      f = <ASID>            { decl = f.image; }
+      f = typeName()        { decl = f.image; }
       [ "(" a = typeArgs() ")"  { decl += "(" + a + ")"; }
       | "=" "[" v = enumValue()  { vals = v; }
             ( "," v = enumValue() { vals += "," + v; } )*
@@ -385,7 +385,7 @@ void types() :              { Token f; String a; String decl; String vals; Strin
    estrutura sem variáveis, ex.: pos(0,0) */
 String enumValue() :        { Token t; String sign = ""; String s; String a; }
 {
-  (   t = <ASID>            { s = t.image; }
+  (   t = typeName()        { s = t.image; }
       [ "(" a = enumValue() { s += "(" + a; }
             ( "," a = enumValue() { s += "," + a; } )*
         ")"                 { s += ")"; }
@@ -405,9 +405,22 @@ String typeArgs() :         { String s; String r; }
 
 String typeExpr() :         { Token t; String s; String a; }
 {
-  t = <ASID>                { s = t.image; }
+  t = typeName()            { s = t.image; }
   [ "(" a = typeArgs() ")"  { s += "(" + a + ")"; } ]
                             { return s; }
+}
+
+/* nome de predicado, de tipo ou de valor dentro do bloco types: além dos
+   identificadores comuns, aceita as palavras reservadas do .mas2j (ex.: at,
+   usado em at(robo, cozinha)), que dentro do bloco não têm outro significado */
+Token typeName() :          { Token t; }
+{
+  (   t = <ASID>     | t = <AGS>        | t = <ENV>           | t = <CONTROL>
+    | t = <AT>       | t = <INFRA>      | t = <CLASSPATH>     | t = <SOURCEPATH>
+    | t = <ASOEE>    | t = <ASOEEV>     | t = <ASOIB>         | t = <ASOIBV>
+    | t = <ASONRC>   | t = <ASOV>       | t = <DIRECTIVE>     | t = <TYPES>
+    | t = <ASOSYNC>  | t = <ASAGCLASS>  | t = <ASAGARCHCLASS> | t = <BBCLASS>
+  )                         { return t; }
 }
 
 void directives() :         {  Token directiveId; ClassParameters directiveClass = null;  }

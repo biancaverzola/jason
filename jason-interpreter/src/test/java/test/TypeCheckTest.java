@@ -464,4 +464,13 @@ public class TypeCheckTest extends TestCase {
         assertEquals(1, ag.getInitialBels().size());
         assertEquals(ASSyntax.parseLiteral("temperatura(forno, \"duzentos\")"), ag.getInitialBels().get(0));
     }
+
+    /** palavras reservadas do .mas2j (ex.: at) podem ser nomes de predicado, de tipo e de valor no bloco types */
+    public void testReservedWordsInTypesBlock() throws Exception {
+        String mas = "MAS m { agents: robo; types { lugar = [fridge, owner, at]; at(atom, lugar); verbose(at); } }";
+        assertTrue(check(mas, "at(robot, fridge). verbose(at(robot, at)).").isOk());
+        TypeCheckReport r = check(mas, "at(robot, cozinha).");
+        assertProblems(1, r);
+        assertHasProblem("cozinha", r);
+    }
 }
